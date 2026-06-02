@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:      #0f0f13;
+    --surface: #18181f;
+    --card:    #1e1e28;
+    --border:  #2e2e3e;
+    --accent:  #7c6af7;
+    --accent2: #f7a76c;
+    --danger:  #f76c6c;
+    --success: #6cf7b4;
+    --text:    #e8e8f0;
+    --muted:   #888899;
+    --radius:  14px;
+    --font-head: 'DM Serif Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    min-height: 100vh;
+  }
+
+  /* ── Layout ── */
+  .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 32px 24px;
+    display: flex; flex-direction: column; gap: 28px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .main { padding: 32px; overflow-y: auto; }
+
+  /* ── Logo ── */
+  .logo { font-family: var(--font-head); font-size: 26px; color: var(--text); }
+  .logo span { color: var(--accent); }
+
+  /* ── Form ── */
+  h3 { font-family: var(--font-head); font-size: 18px; color: var(--muted); margin-bottom: 4px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+          text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; margin-top: 14px; }
+  input, select, textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 14px;
+    padding: 9px 12px; outline: none; transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 72px; }
+  select option { background: var(--card); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 20px; border-radius: 9px; font-family: var(--font-body);
+    font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+    transition: opacity .15s, transform .1s; width: 100%; margin-top: 16px;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: .88; }
+  .btn-danger { background: var(--danger); color: #fff; padding: 6px 12px; width: auto; margin-top: 0; font-size: 13px; }
+  .btn-edit { background: var(--border); color: var(--text); padding: 6px 12px; width: auto; margin-top: 0; font-size: 13px; }
+  .btn-sm { padding: 5px 11px; font-size: 12px; margin-top: 0; width: auto; }
+
+  /* ── Error msg ── */
+  .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; }
+  .error-msg.show { display: block; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px;
+          padding: 4px; border: 1px solid var(--border); }
+  .tab {
+    flex: 1; text-align: center; padding: 9px 0; border-radius: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--muted); transition: all .2s;
+  }
+  .tab.active { background: var(--accent); color: #fff; }
+
+  /* ── Filters ── */
+  .filters {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;
+  }
+  .filters .full { grid-column: 1/-1; }
+  .filters input, .filters select { margin: 0; }
+  .filter-actions { grid-column: 1/-1; display: flex; gap: 10px; }
+  .btn-filter { background: var(--accent); color: #fff; }
+  .btn-clear  { background: var(--border); color: var(--text); }
+
+  /* ── Summary cards ── */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 14px; margin-bottom: 28px; }
+  .scard {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .scard .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  .scard .value { font-family: var(--font-head); font-size: 24px; color: var(--text); }
+  .scard.total .value { color: var(--accent2); }
+  .scard.total { border-color: var(--accent2); }
+
+  .month-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .month-nav button {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 14px; cursor: pointer; font-family: var(--font-body);
+    font-size: 13px; transition: border-color .2s;
+  }
+  .month-nav button:hover { border-color: var(--accent); }
+  .month-nav .cur { font-family: var(--font-head); font-size: 20px; min-width: 160px; text-align: center; }
+
+  /* ── Expense list ── */
+  .exp-header {
+    display: grid; grid-template-columns: 1fr 110px 110px 100px 90px;
+    gap: 10px; padding: 10px 16px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .exp-row {
+    display: grid; grid-template-columns: 1fr 110px 110px 100px 90px;
+    gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--border);
+    transition: background .15s; align-items: start;
+  }
+  .exp-row:hover { background: var(--surface); }
+  .exp-title { font-weight: 600; margin-bottom: 2px; }
+  .exp-note  { font-size: 12px; color: var(--muted); }
+  .exp-amount { font-family: var(--font-head); font-size: 16px; color: var(--accent2); }
+  .cat-badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .cat-Food          { background: #2f3d1e; color: #a3d16c; }
+  .cat-Transport     { background: #1e2f3d; color: #6cb4d1; }
+  .cat-Shopping      { background: #3d1e36; color: #d16cbe; }
+  .cat-Bills         { background: #3d2e1e; color: #d1a06c; }
+  .cat-Entertainment { background: #1e1e3d; color: #6c8fd1; }
+  .cat-Other         { background: #2e2e2e; color: #aaa; }
+
+  .row-actions { display: flex; gap: 6px; }
+  .empty { text-align: center; padding: 60px 0; color: var(--muted); font-size: 15px; }
+
+  /* ── Modal ── */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 28px 28px 24px; width: 420px; max-width: 95vw;
+  }
+  .modal h2 { font-family: var(--font-head); font-size: 22px; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .modal-actions .btn { width: auto; margin-top: 0; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px; background: var(--success);
+    color: #0a2e1f; font-weight: 600; padding: 12px 22px; border-radius: 10px;
+    font-size: 14px; opacity: 0; transform: translateY(10px);
+    transition: all .3s; pointer-events: none; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err  { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="logo">spend<span>wise</span></div>
+
+    <div>
+      <h3 id="form-heading">Add Expense</h3>
+      <form id="expense-form" onsubmit="submitExpense(event)">
+        <input type="hidden" id="edit-id" />
+        <label>Title *</label>
+        <input id="f-title" placeholder='e.g. "Coffee at Starbucks"' required />
+
+        <label>Amount *</label>
+        <input id="f-amount" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+
+        <label>Category *</label>
+        <select id="f-category">
+          {% for c in categories %}
+          <option>{{ c }}</option>
+          {% endfor %}
+        </select>
+
+        <label>Date</label>
+        <input id="f-date" type="date" />
+
+        <label>Note</label>
+        <textarea id="f-note" placeholder="Optional details…"></textarea>
+
+        <p class="error-msg" id="form-error"></p>
+        <button class="btn btn-primary" type="submit">💾 Save Expense</button>
+        <button class="btn btn-edit" type="button" id="cancel-edit" style="display:none;margin-top:8px" onclick="cancelEdit()">✕ Cancel Edit</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+    <div class="tabs" style="max-width:340px;margin-bottom:28px">
+      <div class="tab active" onclick="switchTab('list')">📋 Expenses</div>
+      <div class="tab" onclick="switchTab('summary')">📊 Summary</div>
+    </div>
+
+    <!-- LIST TAB -->
+    <div id="tab-list">
+      <div class="filters">
+        <div>
+          <label>Category</label>
+          <select id="filter-cat">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Title search</label>
+          <input id="filter-title" placeholder="Partial match…" />
+        </div>
+        <div>
+          <label>From</label>
+          <input id="filter-from" type="date" />
+        </div>
+        <div>
+          <label>To</label>
+          <input id="filter-to" type="date" />
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-filter" onclick="loadExpenses()">🔍 Filter</button>
+          <button class="btn btn-clear"  onclick="clearFilters()">✕ Clear</button>
+        </div>
+      </div>
+
+      <div id="list-container">
+        <div class="exp-header">
+          <div>Title / Note</div><div>Amount</div><div>Category</div><div>Date</div><div>Actions</div>
+        </div>
+        <div id="expense-list"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- SUMMARY TAB -->
+    <div id="tab-summary" style="display:none">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">← Prev</button>
+        <div class="cur" id="month-label"></div>
+        <button onclick="changeMonth(1)">Next →</button>
+      </div>
+      <div class="summary-grid" id="summary-cards"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ── EDIT MODAL ── -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <h2 id="modal-title">Edit Expense</h2>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-edit" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = {{ categories | tojson }};
+let currentTab = 'list';
+let summaryYear  = new Date().getFullYear();
+let summaryMonth = new Date().getMonth() + 1;
+let editingId = null;
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-list').style.display    = tab==='list'    ? '' : 'none';
+  document.getElementById('tab-summary').style.display = tab==='summary' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active', (i===0&&tab==='list')||(i===1&&tab==='summary')));
+  if (tab==='summary') loadSummary();
+}
+
+// ── Expenses ───────────────────────────────────────────────────────────────
+async function loadExpenses() {
+  const cat   = document.getElementById('filter-cat').value;
+  const title = document.getElementById('filter-title').value;
+  const from  = document.getElementById('filter-from').value;
+  const to    = document.getElementById('filter-to').value;
+  const p = new URLSearchParams();
+  if (cat)   p.set('category', cat);
+  if (title) p.set('title', title);
+  if (from)  p.set('date_from', from);
+  if (to)    p.set('date_to', to);
+
+  const res = await fetch('/api/expenses?' + p);
+  const data = await res.json();
+  renderList(data);
+}
+
+function renderList(data) {
+  const el = document.getElementById('expense-list');
+  if (!data.length) { el.innerHTML = '<div class="empty">No expenses found.</div>'; return; }
+  el.innerHTML = data.map(e => `
+    <div class="exp-row" id="row-${e.id}">
+      <div>
+        <div class="exp-title">${esc(e.title)}</div>
+        ${e.note ? `<div class="exp-note">${esc(e.note)}</div>` : ''}
+      </div>
+      <div class="exp-amount">₹${(+e.amount).toLocaleString('en-IN',{minimumFractionDigits:2})}</div>
+      <div><span class="cat-badge cat-${e.category}">${e.category}</span></div>
+      <div>${e.date}</div>
+      <div class="row-actions">
+        <button class="btn btn-edit btn-sm" onclick="openEdit(${e.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${e.id})">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function clearFilters() {
+  ['filter-cat','filter-title','filter-from','filter-to'].forEach(id => {
+    const el = document.getElementById(id);
+    el.tagName === 'SELECT' ? el.selectedIndex = 0 : (el.value = '');
+  });
+  loadExpenses();
+}
+
+// ── Add expense ────────────────────────────────────────────────────────────
+async function submitExpense(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('form-error');
+  errEl.classList.remove('show');
+
+  const payload = {
+    title:    document.getElementById('f-title').value,
+    amount:   document.getElementById('f-amount').value,
+    category: document.getElementById('f-category').value,
+    date:     document.getElementById('f-date').value,
+    note:     document.getElementById('f-note').value,
+  };
+
+  const isEdit = !!document.getElementById('edit-id').value;
+  const url    = isEdit ? `/api/expenses/${document.getElementById('edit-id').value}` : '/api/expenses';
+  const method = isEdit ? 'PUT' : 'POST';
+
+  const res  = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const data = await res.json();
+
+  if (!res.ok) { errEl.textContent = data.error; errEl.classList.add('show'); return; }
+
+  toast(isEdit ? 'Expense updated!' : 'Expense added!');
+  document.getElementById('expense-form').reset();
+  setDefaultDate();
+  cancelEdit();
+  loadExpenses();
+}
+
+// ── Edit ───────────────────────────────────────────────────────────────────
+async function openEdit(id) {
+  const res  = await fetch(`/api/expenses/${id}`);
+  const e    = await res.json();
+  editingId  = id;
+
+  document.getElementById('edit-id').value      = id;
+  document.getElementById('f-title').value      = e.title;
+  document.getElementById('f-amount').value     = e.amount;
+  document.getElementById('f-category').value   = e.category;
+  document.getElementById('f-date').value       = e.date;
+  document.getElementById('f-note').value       = e.note || '';
+  document.getElementById('form-heading').textContent = 'Edit Expense';
+  document.getElementById('cancel-edit').style.display = '';
+  document.querySelector('.sidebar').scrollTop = 0;
+}
+
+function cancelEdit() {
+  editingId = null;
+  document.getElementById('edit-id').value = '';
+  document.getElementById('expense-form').reset();
+  setDefaultDate();
+  document.getElementById('form-heading').textContent = 'Add Expense';
+  document.getElementById('cancel-edit').style.display = 'none';
+  document.getElementById('form-error').classList.remove('show');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+// ── Delete ─────────────────────────────────────────────────────────────────
+async function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+  if (res.ok) { toast('Deleted.', true); loadExpenses(); }
+}
+
+// ── Summary ────────────────────────────────────────────────────────────────
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function updateMonthLabel() {
+  document.getElementById('month-label').textContent = `${MONTHS[summaryMonth-1]} ${summaryYear}`;
+}
+
+function changeMonth(d) {
+  summaryMonth += d;
+  if (summaryMonth > 12) { summaryMonth = 1; summaryYear++; }
+  if (summaryMonth < 1)  { summaryMonth = 12; summaryYear--; }
+  loadSummary();
+}
+
+async function loadSummary() {
+  updateMonthLabel();
+  const res  = await fetch(`/api/summary?year=${summaryYear}&month=${summaryMonth}`);
+  const data = await res.json();
+  const grid = document.getElementById('summary-cards');
+
+  let html = `<div class="scard total">
+    <div class="label">Total Spent</div>
+    <div class="value">₹${(+data.total).toLocaleString('en-IN',{minimumFractionDigits:2})}</div>
+  </div>`;
+
+  for (const [cat, amt] of Object.entries(data.breakdown)) {
+    html += `<div class="scard">
+      <div class="label">${cat}</div>
+      <div class="value" style="font-size:20px">₹${(+amt).toLocaleString('en-IN',{minimumFractionDigits:2})}</div>
+    </div>`;
+  }
+
+  if (!Object.keys(data.breakdown).length) html += `<div class="empty" style="grid-column:1/-1">No expenses this month.</div>`;
+  grid.innerHTML = html;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function setDefaultDate() {
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+setDefaultDate();
+updateMonthLabel();
+loadExpenses();
+</script>
+</body>
+</html>
