@@ -77,3 +77,27 @@ No database setup needed — SQLite file is auto-created on first run.
 ---
 
 ## Project Structure
+
+expense_tracker/
+├── app.py              # Flask app — routes, DB, validation
+├── expenses.db         # SQLite DB (auto-created on first run)
+├── templates/
+│   └── index.html      # Full single-page UI (HTML + CSS + JS)
+└── README.md
+
+---
+
+## API Endpoints
+
+| Method | Endpoint                  | Description                  |
+|--------|---------------------------|------------------------------|
+| GET    | /api/expenses             | List / filter expenses       |
+| POST   | /api/expenses             | Create expense               |
+| GET    | /api/expenses/:id         | Get single expense           |
+| PUT    | /api/expenses/:id         | Update expense               |
+| DELETE | /api/expenses/:id         | Delete expense               |
+| GET    | /api/summary              | Monthly total + breakdown    |
+| GET    | /api/budgets              | Get all budgets              |
+| POST   | /api/budgets              | Set/update a budget          |
+| DELETE | /api/budgets/:category    | Remove a budget              |
+| GET    | /api/export               | Download expenses as CSV     |
